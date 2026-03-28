@@ -12,11 +12,11 @@ const sleep = (milliseconds) => {
 };
 
 var myTasks=[
-    {taskId:1,category:"COLLEGE", task:"Put Record",description:"take a printout and put a record"},
-    {taskId:2,category:"COLLEGE", task:"HomeWork",description:"complete the home work"}
+    
+
 ]
 
-app.get("/get-tasks", async (req,res)=>{
+app.get("/tasks", async (req,res)=>{
     console.log(myTasks);
 
     await sleep(500);
@@ -26,58 +26,85 @@ app.get("/get-tasks", async (req,res)=>{
 
 });
 
-app.post("/post-task",async (req,res)=>{
+app.post("/task/sync", async (req, res) => {
+  try {
+    const { unsyncTask } = req.body;
+    console.log(`received data: `,unsyncTask);
 
-        var {category,task,description}=req.body;
 
-        if(!task){
-            res.status(201).json({message:"Task name is required "});
-        }
+        const exists = myTasks.some(task => task.taskId === unsyncTask.taskId);
 
-        const newTask={
-            taskId:myTasks.length+1,
-            task:task,
-            category :category,
-            description:description
-        }
+        if (!exists) {
+        myTasks.push(unsyncTask);
+        console.log(unsyncTask ," pushed");
+        } 
+    
 
-        myTasks.push(newTask);
+    console.log(`all task after load:`, myTasks);
 
-        console.log(myTasks);
 
-        
 
-        res.sendStatus(400);
+    
+    res.status(200).json({ message: "Sync successful!" });
+
+  } catch (error) {
+    console.error("Error syncing tasks:", error);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
 });
 
-app.put("/update-task/:id",(req,res)=>{
+app.put("/task/sync-update/:id",(req,res)=>{
 
-    const takId=parseInt(req.params.id);
-    console.log(takId);
+    var {updatedTask}=req.body;
+    const id=parseInt(req.params.id);
+    console.log("update id: ",id);
 
-    var {category,task,description}=req.body;
+    console.log("update task: ",updatedTask);
 
-    console.log({category,task,description});
+   
+     
+         const index = myTasks.findIndex(t => t.taskId == id);
+         console.log(index);
 
+    if (index !== -1) {
+      myTasks[index] = {
+        ...myTasks[index], 
+        category: updatedTask.category,
+        task: updatedTask.task,
+        description: updatedTask.description,
+      };
 
+      console.log("Updated:  ",updatedTask.taskId);
+    } 
 
-    myTasks[takId].category=category;
-    myTasks[takId].task=task;
-    myTasks[takId].description=description;
+    console.log(`all task after update:`, myTasks);
+
+     
 
    res.sendStatus(200);
 
 });
 
-app.delete("/delete-task/:id",(req,res)=>{
+app.delete("/task/sync-delete/:id",(req,res)=>{
 
-    const target=parseInt(req.params.id);
+    const taskId=parseInt(req.params.id);
 
-    var tempTasks=myTasks.filter(a=> a.taskId!=target);
+   
+    console.log("delete task ID : ",taskId);
 
-    myTasks=tempTasks;
+   
+ 
+    let index=myTasks.findIndex(t=> t.taskId== taskId);
 
-    console.log("Tasks left:", myTasks);
+     if(index!=-1){
+        console.log("deleted :", myTasks[index]);
+        myTasks.splice(index,1);
+        
+     }
+
+
+     console.log(`all task after delete:`, myTasks);
+
 
     res.sendStatus(200);
 
